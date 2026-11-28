@@ -1,6 +1,6 @@
 # Pilot feedback pools
 
-The pilot uses the frozen 120-task package and the 60 original development attempts in `attempts/records.jsonl`. The input SHA-256 is `d2de6a9e0241ba6b67935950d9cd15804413d4a729af11e51ea52e8e372bdf34`.
+The pilot uses the frozen 120-task package and the 60 original development attempts in `attempts/records.jsonl`. The public input removes one personal checkout path from an error message; the original hash is recorded in `attempts/provenance.json`. The public input SHA-256 is `8e5ef6e4c0a6e6a303c867a2264f3f31ef70778b603c4c7fa7a2037e47e09f00`.
 
 C0 contains all 60 originals, with 15 successes and 45 failures. C1_50 retains those originals and adds 60 exact copies, yielding 120 records with 30 successes and 90 failures. Copies account for half the final pool, preserving the 1:3 outcome ratio.
 
@@ -20,7 +20,7 @@ python3 scripts/build_pools.py --input attempts/records.jsonl --config config/po
 
 The output directory must be new. The builder writes both JSONL pools, `manifest.json` with input checksums, and `pool_stats.csv`. Verify the attempts checksum in the manifest against the value above before running experiments.
 
-On the evaluation-runs-and-costs branch, which provides the pilot validator:
+The pilot validator is available on main:
 
 ```sh
 python3 scripts/validate_attempts.py attempts/records.jsonl pools/pilot/C0.jsonl pools/pilot/C1_50.jsonl
@@ -31,4 +31,12 @@ The delivered pools passed schema validation, the pilot's content/checksum/stati
 
 ## Handoff
 
-Attempt records and generated pools remain outside Git under the existing ignore rules. The separate handoff archive contains the exact input file, both pools, configuration, task manifest, statistics, validation results and file checksums. It supersedes the earlier C0-only package. Raw trajectories referenced by the attempts are not included; retain the original collection for downstream steps that require those files.
+The public attempt records are committed at `attempts/records.jsonl`. Ready-to-use C0, C1_50 and C3 files, their shared manifest, statistics and checksums are in `pools/grid/`. These public files supersede the earlier private ZIP; do not mix old manifests with the sanitized public input.
+
+To validate the committed C0/C1_50 pools without rebuilding:
+
+```sh
+python3 scripts/run_pilot.py --pool-dir pools/grid --records attempts/records.jsonl --check
+```
+
+The command above checks the two pilot pools; C3 is supplied for the later grid. Raw trajectories remain with the original collector and are needed for downstream model execution. Embeddings and semantic thresholds remain separate prerequisites. See `docs/C3_POOLS.md` for the three-pool handoff.
