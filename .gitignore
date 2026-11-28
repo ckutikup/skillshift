@@ -32,3 +32,6 @@ datasets/*/evaluator_only/
 analysis/
 
 .model-cache/
+
+# Runtime output under the published selector artifact directory
+/artifacts/selectors/runtime/
