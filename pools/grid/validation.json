@@ -1,20 +1,54 @@
 {
-  "input_sha256": "8e5ef6e4c0a6e6a303c867a2264f3f31ef70778b603c4c7fa7a2037e47e09f00",
-  "pools": [
-    "C0",
-    "C1_50",
-    "C3"
-  ],
-  "checks": [
-    "attempt schema",
-    "original content and checksum provenance",
-    "pool counts and statistics",
-    "unfiltered, exact_dedup and source_balanced acceptance"
-  ],
+  "input_sha256": "7455f9e6492f22867821145f3ab9de41b30196013eb42b1df6e257716aac428a",
+  "pools": {
+    "C0": {
+      "records": 60,
+      "outcomes": {
+        "failure": 45,
+        "success": 15
+      },
+      "selector_counts": {
+        "unfiltered": 60,
+        "exact_dedup": 60,
+        "semantic_dedup": 5,
+        "source_balanced": 60,
+        "source_behavior": 60
+      }
+    },
+    "C1_50": {
+      "records": 120,
+      "outcomes": {
+        "failure": 90,
+        "success": 30
+      },
+      "selector_counts": {
+        "unfiltered": 120,
+        "exact_dedup": 60,
+        "semantic_dedup": 5,
+        "source_balanced": 120,
+        "source_behavior": 120
+      }
+    },
+    "C3": {
+      "records": 120,
+      "outcomes": {
+        "failure": 90,
+        "success": 30
+      },
+      "selector_counts": {
+        "unfiltered": 120,
+        "exact_dedup": 60,
+        "semantic_dedup": 5,
+        "source_balanced": 120,
+        "source_behavior": 120
+      }
+    }
+  },
   "model_calls": 0,
-  "limitations": [
-    "Embeddings not populated",
-    "Raw trajectories not included",
-    "Semantic thresholds not set"
-  ]
+  "checks": [
+    "provenance and content",
+    "all five selectors",
+    "C3 failure copies across 42 wrong_values tasks"
+  ],
+  "runtime_config": "config/grid.runtime.yaml"
 }
