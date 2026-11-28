@@ -1,0 +1,78 @@
+{
+  "dataset": {
+    "version": "120-v2",
+    "task_manifest": "datasets/120/task_manifest.json",
+    "data_root": "data/raw/spreadsheetbench_verified_400"
+  },
+  "model": {
+    "base_url": "https://integrate.api.nvidia.com/v1",
+    "api_key_env": "NVIDIA_API_KEY",
+    "optimizer_model": "z-ai/glm-5.3-flash",
+    "target_model": "z-ai/glm-5.3-flash",
+    "reasoning_effort": "low"
+  },
+  "executor": {
+    "mode": "single",
+    "max_turns": 1,
+    "max_completion_tokens": 8192,
+    "exec_timeout": 120,
+    "workers": 2
+  },
+  "skill": {
+    "starting_skill": null
+  },
+  "feedback": {
+    "token_budget": 24000,
+    "failure_only": false,
+    "minibatch_size": 8,
+    "edit_budget": 4
+  },
+  "gate": {
+    "margin_tasks": 1
+  },
+  "evaluation": {
+    "test_policy": "accepted"
+  },
+  "seed": 0,
+  "selectors": {
+    "passthrough": "skillshift.selection:passthrough",
+    "unfiltered": {
+      "spec": "skillshift.selectors:get_selector",
+      "kwargs": {
+        "method": "unfiltered"
+      }
+    },
+    "exact_dedup": {
+      "spec": "skillshift.selectors:get_selector",
+      "kwargs": {
+        "method": "exact_dedup"
+      }
+    },
+    "semantic_dedup": {
+      "spec": "skillshift.calibration:calibrated_selector",
+      "kwargs": {
+        "method": "semantic_dedup",
+        "threshold": 0.89,
+        "calibration": "artifacts/selectors/calibration.json",
+        "calibration_sha256": "400ca71c7a3ce6fda5fc540183de5c5407fd83e8a9c17a92d334dba2a9bbdd2d",
+        "task_manifest": "datasets/120/task_manifest.json"
+      }
+    },
+    "source_balanced": {
+      "spec": "skillshift.selectors:get_selector",
+      "kwargs": {
+        "method": "source_balanced"
+      }
+    },
+    "source_behavior": {
+      "spec": "skillshift.calibration:calibrated_selector",
+      "kwargs": {
+        "method": "source_behavior",
+        "threshold": 0.89,
+        "calibration": "artifacts/selectors/calibration.json",
+        "calibration_sha256": "400ca71c7a3ce6fda5fc540183de5c5407fd83e8a9c17a92d334dba2a9bbdd2d",
+        "task_manifest": "datasets/120/task_manifest.json"
+      }
+    }
+  }
+}

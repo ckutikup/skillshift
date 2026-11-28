@@ -1,0 +1,16 @@
+pool,method,input_count,kept,weight_sum,groups
+C0,unfiltered,60,60,60.0,60
+C0,exact_dedup,60,60,60.0,60
+C0,semantic_dedup,60,5,5.0,5
+C0,source_balanced,60,60,60.0,60
+C0,source_behavior,60,60,60.0,5
+C1_50,unfiltered,120,120,120.0,120
+C1_50,exact_dedup,120,60,60.0,60
+C1_50,semantic_dedup,120,5,5.0,5
+C1_50,source_balanced,120,120,60.0,60
+C1_50,source_behavior,120,120,60.0,5
+C3,unfiltered,120,120,120.0,120
+C3,exact_dedup,120,60,60.0,60
+C3,semantic_dedup,120,5,5.0,5
+C3,source_balanced,120,120,60.0,60
+C3,source_behavior,120,120,60.0,5
