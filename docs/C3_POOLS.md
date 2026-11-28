@@ -1,24 +1,25 @@
-# C3 feedback handoff
+# Embedded feedback pools
 
-C3 concentrates repeated execution-error feedback across development tasks. It keeps all 60 original attempts, adds 45 failure copies from tasks 49300, 57558 and 57590 (15 each), and adds one copy of each of the 15 successful attempts. The result is 120 records with 30 successes and 90 failures, matching C1_50's size, repeat fraction and outcome ratio.
+The current handoff uses the 60 embedded originals from `artifacts/selectors/embedded.jsonl`, published by the selector-calibration PR. The canonical input is `attempts/records.jsonl`. Original outcomes, feedback, task IDs and trajectory hashes are preserved; embeddings and model metadata are included. Input history is recorded in `attempts/provenance.json`.
 
-The category is selected from development records only: execution errors occur in three distinct tasks, while wrong_values already accounts for 42 of 45 original failures. C3 increases execution-error occurrences from 3 to 48. These are copies of observed failures, not new independent attempts, fabricated feedback or proven semantically identical mistakes. The coarse exec_error label can contain different underlying causes. The three-task coverage limits generalization. C3 and C1_50 also differ in success-copy concentration, so their comparison does not isolate failure category as the sole causal factor.
+C0 contains 60 originals (15 successes, 45 failures). C1_50 retains its established selection and contains 120 records (30 successes, 90 failures). C3 now targets all 42 development tasks labelled `wrong_values`, rather than three execution-error tasks. It adds 45 failure copies in record-ID order: one per task and a second for the first three. It also adds one copy of each of the 15 successes. C3 contains 120 records, including 87 wrong_values occurrences, three original execution errors and 30 successes.
 
-## Reproduce
+The category is a coarse observed label, not evidence of a common root cause. No new model attempts are created. Differences in copy distribution mean C1_50 versus C3 is not a single-variable causal comparison.
 
-Use the public input SHA-256 `8e5ef6e4c0a6e6a303c867a2264f3f31ef70778b603c4c7fa7a2037e47e09f00`. The public copy removes one personal checkout path from task 57558's error message. `attempts/provenance.json` records the original and public hashes; all other input bytes are preserved. Do not mix manifests from the earlier private archive with these public files. Configuration `config/pools.grid.json` includes C0, C1_50 and C3. Per-pool dominant task IDs override the shared default. The optional failure_category guard requires matching failures from at least two distinct tasks.
+## Reproduce and run checks
 
 ```sh
 python3 scripts/build_pools.py --input attempts/records.jsonl --config config/pools.grid.json --task-manifest datasets/120/task_manifest.json --output-dir pools/grid_rebuilt
 python3 scripts/validate_attempts.py attempts/records.jsonl pools/grid/C0.jsonl pools/grid/C1_50.jsonl pools/grid/C3.jsonl
+python3 scripts/run_grid.py --pool-dir pools/grid --records attempts/records.jsonl --config config/grid.runtime.yaml --check
 ```
 
-The repository includes `attempts/records.jsonl` and all three pools under `pools/grid/`, together with their manifest, statistics, validation summary and checksums. Rebuilt public pools differ from the earlier private handoff only in occurrences of the sanitized error message; counts and selection rules are unchanged. Other runtime attempts and outputs remain ignored.
+Use `config/grid.json`: 3 pools, 5 selectors and 3 seeds = 45 runs. The duplicate `grid.c3.json` is removed. `config/grid.runtime.yaml` binds both semantic methods to Pradeep's checksum-verified 0.89 calibration; generic `config/config.yaml` remains uncalibrated for reusable fixtures. Always pass the runtime config for this experiment.
 
-## Selector handoff
+The supplied allowance is 4,000 cumulative calls, including calls already in the cost ledger, not 4,000 additional calls. Only the execution owner should start a run after checking credits, credentials, raw trajectories and workbook installation. Use a fresh results directory for these new input hashes. No model calls were made to rebuild the pools.
 
-Pull this PR branch to obtain all supplied selector inputs; no ZIP is required. The records contain nonempty summaries and trajectory hashes. All embeddings are null: semantic selection still requires embeddings and calibrated thresholds. Full raw trajectories are unavailable in this checkout and remain with the original collector; do not interpret trajectory hashes as the trajectory contents. Raw trajectories are needed by later update runs, but not to compare hashes for exact deduplication.
+## Evidence and limitations
 
-Validate without model calls using the commands above. `pools/grid/SHA256SUMS.json` uses repository-relative paths. The regenerated output directory must be new. Public files contain existing attempt feedback and do not represent new model runs.
+`pools/grid/validation.json` records composition and selector counts for the revised pools. `pools/grid/SHA256SUMS.json` covers current inputs and outputs. Files under `artifacts/selectors/` remain Pradeep's reproducible historical calibration snapshot: their C3 outputs describe the previous execution-error pool, not this revised pool. Current comparison tables are under `artifacts/pool_handoff/`.
 
-For the grid-runner PR, set C3's repeat fraction to `"1/2"` rather than null so its full original-content and provenance checks run. The handoff includes `config/grid.c3.json` with that setting and the existing five selectors and three seeds. Semantic thresholds, the exact trajectory deduplication change and API credits remain execution dependencies. No model calls or full-grid results are produced by this handoff.
+Calibration labels are model-assisted observable-symptom judgments, not independently human-reviewed ground truth. Threshold 0.89 is exploratory (in-sample precision 0.28125, recall 0.97826, F1 0.43689). Source balancing and source_behavior can have identical weights with one original per family plus copies; do not claim a distinct weighting benefit from these data. Raw trajectories and source workbooks are separate execution dependencies; an offline grid check does not verify their availability.

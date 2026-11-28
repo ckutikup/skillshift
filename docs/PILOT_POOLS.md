@@ -1,6 +1,6 @@
 # Pilot feedback pools
 
-The pilot uses the frozen 120-task package and the 60 original development attempts in `attempts/records.jsonl`. The public input removes one personal checkout path from an error message; the original hash is recorded in `attempts/provenance.json`. The public input SHA-256 is `8e5ef6e4c0a6e6a303c867a2264f3f31ef70778b603c4c7fa7a2037e47e09f00`.
+The pilot uses the frozen 120-task package and the 60 original development attempts in `attempts/records.jsonl`. The current input includes embeddings; use the input hash in `attempts/provenance.json` and the shared pools under `pools/grid/`. Earlier unembedded hashes and ZIPs are superseded.
 
 C0 contains all 60 originals, with 15 successes and 45 failures. C1_50 retains those originals and adds 60 exact copies, yielding 120 records with 30 successes and 90 failures. Copies account for half the final pool, preserving the 1:3 outcome ratio.
 
@@ -39,4 +39,4 @@ To validate the committed C0/C1_50 pools without rebuilding:
 python3 scripts/run_pilot.py --pool-dir pools/grid --records attempts/records.jsonl --check
 ```
 
-The command above checks the two pilot pools; C3 is supplied for the later grid. Raw trajectories remain with the original collector and are needed for downstream model execution. Embeddings and semantic thresholds remain separate prerequisites. See `docs/C3_POOLS.md` for the three-pool handoff.
+The command above checks the two pilot pools; C3 is supplied for the later grid. Raw trajectories remain with the original collector and are needed for downstream model execution. Use `config/grid.runtime.yaml` for the exploratory calibrated semantic methods. See `docs/C3_POOLS.md` for the three-pool handoff.
