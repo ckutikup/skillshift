@@ -104,7 +104,42 @@ def run_state(cfg: dict, out_root: Path, pool_path: Path, selector: str, seed: i
     should_test = log.get("edited") and (policy == "all" or (policy == "accepted" and gate.get("accepted")))
     if bool(log.get("test_evaluated")) != bool(should_test):
         problems.append(f"{run_dir.name}: test_evaluated does not match test_policy {policy}")
-    return "completed", problems
+    return "completed", problems + result_file_problems(out_root, run_dir.name, log)
+
+
+def _per_task_problems(label: str, parent, child, expected_ids=None) -> list[str]:
+    """parent and child must map the same task ids to 0 or 1."""
+    if not isinstance(parent, dict) or not isinstance(child, dict) or not parent:
+        return [f"{label}: parent and child results are missing or empty"]
+    if set(parent) != set(child):
+        return [f"{label}: parent and child were scored on different tasks"]
+    if expected_ids is not None and set(parent) != set(expected_ids):
+        return [f"{label}: scored tasks do not match the run's task ids"]
+    if any(v not in (0, 1) for v in [*parent.values(), *child.values()]):
+        return [f"{label}: results must be 0 or 1"]
+    return []
+
+
+def result_file_problems(out_root: Path, run_id: str, log: dict) -> list[str]:
+    """Per-task validation results must be in run.json, and a tested run needs a readable sealed file."""
+    val = log.get("val_per_task")
+    if not isinstance(val, dict):
+        return [f"{run_id}: run.json has no per-task validation results"]
+    problems = _per_task_problems(f"{run_id} validation", val.get("parent"), val.get("child"), log.get("val_task_ids"))
+    gate = log.get("gate", {})
+    if not problems and (sum(val["parent"].values()) != gate.get("parent_solved")
+                         or sum(val["child"].values()) != gate.get("child_solved")):
+        problems.append(f"{run_id}: per-task validation results do not match the gate counts")
+    if log.get("test_evaluated"):
+        sealed = out_root / "sealed" / f"{run_id}.json"
+        try:
+            data = json.loads(sealed.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            return problems + [f"{run_id}: test was evaluated but {sealed} is missing or unreadable ({type(exc).__name__})"]
+        if not isinstance(data, dict) or data.get("run_id") != run_id:
+            return problems + [f"{run_id}: sealed file does not belong to this run"]
+        problems += _per_task_problems(f"{run_id} test", data.get("parent"), data.get("child"))
+    return problems
 
 
 def cached_count(cfg: dict, out_root: Path, skill: str, task_ids: list[str], split: str) -> int:
@@ -206,6 +241,16 @@ def consistency_problems(rows: list[dict], out_root: Path) -> list[str]:
             problems.append(f"{key} differs across grid runs")
     if len({log["gate"]["margin_tasks"] for log in logs}) > 1:
         problems.append("gate margin differs across grid runs")
+    test_sets = set()
+    for row, log in zip(rows, logs):
+        sealed = out_root / "sealed" / f"{row['run_id']}.json"
+        if log.get("test_evaluated") and sealed.is_file():
+            try:
+                test_sets.add(tuple(sorted(json.loads(sealed.read_text(encoding="utf-8"))["parent"])))
+            except (ValueError, KeyError, TypeError):
+                pass  # reported per run by result_file_problems
+    if len(test_sets) > 1:
+        problems.append("test tasks differ across grid runs")
     return problems
 
 
@@ -234,16 +279,14 @@ def per_task_rows(out_root: Path, rows: list[dict], tasks: list[dict], split: st
     out = []
     for row in rows:
         run_id = row["run_id"]
+        log = json.loads((out_root / "runs" / run_id / "run.json").read_text(encoding="utf-8"))
         if split == "val":
-            log = json.loads((out_root / "runs" / run_id / "run.json").read_text(encoding="utf-8"))
-            if not log["edited"] or "val_per_task" not in log:
-                continue
+            # Unedited runs are kept: their child is the parent.
             parent, child = log["val_per_task"]["parent"], log["val_per_task"]["child"]
         else:
-            sealed = out_root / "sealed" / f"{run_id}.json"
-            if not sealed.is_file():
-                continue
-            data = json.loads(sealed.read_text(encoding="utf-8"))
+            if not log["test_evaluated"]:
+                continue  # not tested by design (rejected or no edit under test_policy)
+            data = json.loads((out_root / "sealed" / f"{run_id}.json").read_text(encoding="utf-8"))
             parent, child = data["parent"], data["child"]
         for task_id in sorted(parent):
             out.append({"run_id": run_id, "seed": row["seed"], "pool": row["pool"], "selector": row["selector"],

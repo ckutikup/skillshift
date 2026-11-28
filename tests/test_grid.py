@@ -34,9 +34,10 @@ SPEC = {"pools": {"C0": "0", "C1_50": "1/2"}, "selectors": ["unfiltered", "sourc
 class FakeRunUpdate:
     """Writes run.json (and a sealed test file when the policy asks) like run_update."""
 
-    def __init__(self, fail_on=()):
+    def __init__(self, fail_on=(), reject=()):
         self.calls = []
         self.fail_on = set(fail_on)
+        self.reject = set(reject)
 
     def __call__(self, cfg, *, pool_path, selector_name, attempts_root, out_root, seed, val_ids):
         run_id = f"{pool_path.stem}__{selector_name}__seed{seed}"
@@ -47,6 +48,8 @@ class FakeRunUpdate:
             raise RuntimeError("simulated endpoint failure")
         parent = {t: 0 for t in val_ids}
         child = {t: int(i < 3 + seed) for i, t in enumerate(sorted(val_ids))}
+        if run_id in self.reject:
+            child = dict(parent)
         accepted = sum(child.values()) - sum(parent.values()) >= cfg["gate"]["margin_tasks"]
         tested = cfg["evaluation"]["test_policy"] == "all" or (cfg["evaluation"]["test_policy"] == "accepted" and accepted)
         if tested:
@@ -206,6 +209,52 @@ class GridTests(unittest.TestCase):
         self.run_all(FakeRunUpdate())
         self.pools["C0"].unlink()
         self.assertTrue(any("is missing" in p for p in grid.validity_problems(self.cfg, SPEC, self.pools, self.out)))
+        self.assertEqual(self.cli("--export"), 1)
+
+    def test_missing_sealed_file_blocks_check_and_export(self):
+        self.run_all(FakeRunUpdate())
+        (self.out / "sealed" / "C0__unfiltered__seed1.json").unlink()
+        _, problems = grid.run_state(self.cfg, self.out, self.pools["C0"], "unfiltered", 1)
+        self.assertTrue(any("missing or unreadable" in p for p in problems))
+        self.assertEqual(self.cli("--check"), 1)
+        self.assertEqual(self.cli("--export"), 1)
+        self.assertFalse((self.out / "report").exists())
+
+    def test_unreadable_sealed_file_blocks_export(self):
+        self.run_all(FakeRunUpdate())
+        (self.out / "sealed" / "C1_50__unfiltered__seed0.json").write_text("{not json")
+        self.assertEqual(self.cli("--export"), 1)
+        self.assertFalse((self.out / "report").exists())
+
+    def test_sealed_file_from_another_run_is_rejected(self):
+        self.run_all(FakeRunUpdate())
+        sealed = self.out / "sealed" / "C0__unfiltered__seed0.json"
+        data = json.loads(sealed.read_text())
+        data["run_id"] = "C0__unfiltered__seed1"
+        sealed.write_text(json.dumps(data))
+        self.assertEqual(self.cli("--check"), 1)
+
+    def test_runs_without_test_scoring_stay_valid(self):
+        # A rejected child is not tested under test_policy "accepted"; that is not an error.
+        self.run_all(FakeRunUpdate(reject={"C1_50__source_balanced__seed0"}))
+        self.assertFalse((self.out / "sealed" / "C1_50__source_balanced__seed0.json").exists())
+        self.assertEqual(grid.validity_problems(self.cfg, SPEC, self.pools, self.out), [])
+        self.assertEqual(self.cli("--export"), 0)
+        with open(self.out / "report" / "test_per_task.csv", newline="") as f:
+            self.assertEqual(len(list(csv.DictReader(f))), 7 * 2)
+        with open(self.out / "report" / "val_per_task.csv", newline="") as f:
+            self.assertEqual(len(list(csv.DictReader(f))), 8 * len(self.val_ids))
+
+    def test_validation_results_must_match_the_gate(self):
+        self.run_all(FakeRunUpdate())
+        path = self.out / "runs" / "C0__source_balanced__seed0" / "run.json"
+        log = json.loads(path.read_text())
+        log["val_per_task"]["child"] = {t: 0 for t in log["val_per_task"]["child"]}
+        path.write_text(json.dumps(log))
+        _, problems = grid.run_state(self.cfg, self.out, self.pools["C0"], "source_balanced", 0)
+        self.assertIn("C0__source_balanced__seed0: per-task validation results do not match the gate counts", problems)
+        del log["val_per_task"]
+        path.write_text(json.dumps(log))
         self.assertEqual(self.cli("--export"), 1)
 
     def test_export_keeps_test_sealed_until_complete(self):
