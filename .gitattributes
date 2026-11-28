@@ -3,3 +3,11 @@ data/** -text -whitespace
 *.py text eol=lf
 *.md text eol=lf
 datasets/** -text -whitespace
+
+# Preserve checksum-bound artifacts and standard CSV line endings.
+artifacts/selectors/** -text
+artifacts/selectors/*.csv whitespace=cr-at-eol
+artifacts/selectors/pools/*.csv whitespace=cr-at-eol
+# Full outputs are reproduced by verify_results.py; CSV summaries stay visible.
+artifacts/selectors/C*.json linguist-generated=true
+artifacts/selectors/pools/*.jsonl linguist-generated=true
