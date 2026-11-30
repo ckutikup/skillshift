@@ -1,0 +1,5 @@
+phase,events,failed_or_partial,api_calls,input_tokens,output_tokens,total_tokens
+collection,32,0,63,69161,30806,99967
+pilot,8,2,240,604230,126945,731175
+grid,45,0,2970,6200513,1697137,7897650
+total,85,2,3273,6873904,1854888,8728792

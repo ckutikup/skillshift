@@ -16,6 +16,7 @@ data/raw/
 !/results/grid_openrouter/
 /results/grid_openrouter/*
 !/results/grid_openrouter/report/
+!/results/analysis/
 /pools/*
 !/pools/grid/
 /pools/grid/*
@@ -38,7 +39,7 @@ datasets/*/inputs/
 datasets/*/evaluator_only/
 
 # Local exploratory reports
-analysis/
+/analysis/
 
 .model-cache/
 
