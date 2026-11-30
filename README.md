@@ -50,6 +50,18 @@ python3 -m unittest discover -s tests
 
 The outputs of steps 1 to 4 are committed (task manifests, attempt records, embeddings, calibration and pools), so the grid can be run from step 5 once the workbooks and the raw trajectories in `attempts/raw/` are in place.
 
+## Results
+
+All 45 grid runs completed. The starting skill solves 14 of 30 test tasks. Mean test tasks solved after one update, over three seeds:
+
+| Pool | Unfiltered | Exact dedup | Semantic dedup | Source balanced | Source behavior |
+|---|---:|---:|---:|---:|---:|
+| C0 | 20.3 | 20.7 | 19.7 | 18.7 | 21.3 |
+| C1_50 | 20.7 | 21.7 | 17.7 | 20.7 | 19.7 |
+| C3 | 19.3 | 21.3 | 19.7 | 23.0 | 20.3 |
+
+Every edit passed the validation gate, and none scored below the starting skill on test. No selector differs from unfiltered by more than the run-to-run noise. On C0 and C3, unfiltered and source balanced sampled exactly the same feedback in every seed and still ended up 0 to 6 test tasks apart. Per-run and per-task results are in `results/grid_openrouter/report/`, and API usage is in `results/cost_openrouter.csv`.
+
 ## Team
 
 Vemula Thushar Reddy, Charith Kutikuppala, Venkata Pradeep Reddy Venuthurla, Varshini Akula, Thanishka Bolisetty.
