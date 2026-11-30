@@ -64,6 +64,25 @@ The runner skips completed runs, so re-running the same command resumes. A run l
 
 `--export` writes `report/grid_runs.csv` and `report/val_per_task.csv` under the output directory. `report/test_per_task.csv` is written only when all 45 runs are complete and valid. A run that the gate rejects, or that produced no edit, keeps the parent skill, so its test score is the parent's.
 
-## Cost ledger
+## API usage
 
 Every collection chunk and update run adds one row to the ledger (`results/cost.csv` for collection and the pilot, `results/cost_openrouter.csv` for the grid), including failed and interrupted attempts. Rows are keyed by `event_id`, so nothing is counted twice. Provider usage comes from SkillOpt's token tracker, which records only calls that returned a response.
+
+```sh
+python3 scripts/usage_summary.py
+```
+
+This writes `results/analysis/usage_summary.csv` with calls and tokens for collection, the pilot, the grid and the total.
+
+## Selector comparison
+
+```sh
+python3 scripts/grid_stats.py
+```
+
+This reads the grid export and writes two tables to `results/analysis/`. The scores are test tasks solved out of 30.
+
+- `selector_comparison.csv`: for each pool, and averaged over pools (`all`), the mean and standard deviation of each selector's test score over its runs, the difference from unfiltered with a 95% bootstrap interval, the mean gain over the starting skill, and the gain per 1,000 feedback tokens.
+- `identical_feedback.csv`: the six pairs of runs on C0 and C3 where unfiltered and source balanced sampled the same feedback. Their gap shows how much one update varies when the feedback does not change.
+
+Each of the 10,000 bootstrap samples redraws the 30 test tasks and, separately for every pool and selector, the three seeds, all with replacement. Every task is its own source family in the 120-task set, so redrawing tasks also redraws families. Resampling seeds matters here, because a single update varies by several tasks even with identical feedback. The random seed is fixed, so the tables are reproducible.

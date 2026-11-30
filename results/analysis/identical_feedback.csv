@@ -1,0 +1,7 @@
+pool,seed,unfiltered_test,source_balanced_test,gap
+C0,0,19,15,4
+C0,1,21,21,0
+C0,2,21,20,1
+C3,0,19,23,4
+C3,1,19,25,6
+C3,2,20,21,1
