@@ -1,4 +1,4 @@
-"""Shared selector contract. See docs/SELECTOR_METHODS.md for semantics."""
+"""Shared selector contract. See docs/selectors.md for the methods."""
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
